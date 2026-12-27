@@ -38,8 +38,9 @@ export const MATCHING_PAIRS: MatchingPair[] = [
   { id: 'mp-m4', category: 'muhavare', left: 'दाँत खट्टे करना', right: 'बुरी तरह हराना', explanation: 'शत्रु को करारी शिकस्त देना।' },
   { id: 'mp-m5', category: 'muhavare', left: 'अँगूठा दिखाना', right: 'साफ़ इनकार करना', explanation: 'सहायता देने से साफ़ मना करना।' },
   { id: 'mp-m6', category: 'muhavare', left: 'लोहे के चने चबाना', right: 'कठिन कार्य करना', explanation: 'अत्यंत श्रमसाध्य कार्य पूरा करना।' },
-  { id: 'mp-m7', category: 'muhavare', left: 'कान भरना', right: 'चुगली करना', explanation: 'किसी के विरुद्ध दूसरे को भड़काना।' },
+  { id: 'mp-m7', category: 'muhavare', left: 'कान भरना', right: 'किसी के विरुद्ध भड़काना', explanation: 'किसी के विरुद्ध दूसरे को भड़काना।' },
   { id: 'mp-m8', category: 'muhavare', left: 'गागर में सागर भरना', right: 'संक्षेप में गहन बात', explanation: 'थोड़े शब्दों में बहुत कुछ कहना।' },
   { id: 'mp-m9', category: 'muhavare', left: 'गुदड़ी का लाल', right: 'निर्धन घर का गुणी', explanation: 'साधारण परिस्थिति में असाधारण प्रतिभा।' },
   { id: 'mp-m10', category: 'muhavare', left: 'काठ का उल्लू', right: 'मूर्ख व्यक्ति', explanation: 'अत्यंत नासमझ मनुष्य होना।' },
 ];
+

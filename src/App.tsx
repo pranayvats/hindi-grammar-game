@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import type {
   AchievementId,
@@ -16,7 +16,7 @@ import type {
   TopicId,
 } from './types/game';
 import { getDefaultEnabledTopics, MODE_LABELS } from './data/topics';
-import { getQuestionsByTopics } from './data/questions';
+import { getQuestionsByTopics, QUESTION_BY_ID } from './data/questions';
 import {
   computeTopicBreakdown,
   permuteOptions,
@@ -37,13 +37,13 @@ import { Header } from './components/Header';
 import { HomeScreen } from './components/HomeScreen';
 import { RulesModal } from './components/RulesModal';
 import { CountdownOverlay } from './components/CountdownOverlay';
-import { PracticeMode } from './components/PracticeMode';
+const PracticeMode = lazy(() => import('./components/PracticeMode').then(m => ({ default: m.PracticeMode })));
 import { QuizStage, type ActiveCompetitiveSession } from './components/QuizStage';
-import { WordMatchingMode } from './components/WordMatchingMode';
-import { SentenceFixMode } from './components/SentenceFixMode';
-import { ResultsScreen } from './components/ResultsScreen';
-import { LeaderboardView } from './components/LeaderboardView';
-import { AchievementsView } from './components/AchievementsView';
+const WordMatchingMode = lazy(() => import('./components/WordMatchingMode').then(m => ({ default: m.WordMatchingMode })));
+const SentenceFixMode = lazy(() => import('./components/SentenceFixMode').then(m => ({ default: m.SentenceFixMode })));
+const ResultsScreen = lazy(() => import('./components/ResultsScreen').then(m => ({ default: m.ResultsScreen })));
+const LeaderboardView = lazy(() => import('./components/LeaderboardView').then(m => ({ default: m.LeaderboardView })));
+const AchievementsView = lazy(() => import('./components/AchievementsView').then(m => ({ default: m.AchievementsView })));
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { AchievementToast } from './components/AchievementToast';
 
@@ -58,6 +58,10 @@ export default function App() {
   const [lastResult, setLastResult] = useState<MatchResult | null>(null);
   const [leaderboardMode, setLeaderboardMode] = useState<CompetitiveMode>('mahayuddh');
   const [toastAchievement, setToastAchievement] = useState<AchievementId | null>(null);
+  const requestVersion = useRef(0);
+  const starting = useRef(false);
+  const latestProgress = useRef(progress);
+  latestProgress.current = progress;
 
   // Sync audio preferences
   useEffect(() => {
@@ -106,6 +110,13 @@ export default function App() {
     [progress, updateProgress],
   );
 
+  const cancelPendingSession = useCallback(() => {
+    requestVersion.current += 1;
+    starting.current = false;
+    setSessionLoading(false);
+    setPendingCompetitiveMode(null);
+  }, []);
+
   const handleResetAllTopics = useCallback(() => {
     updateProgress({
       ...progress,
@@ -114,6 +125,9 @@ export default function App() {
   }, [progress, updateProgress]);
 
   const handleNavigate = useCallback((route: ScreenRoute) => {
+    requestVersion.current += 1;
+    starting.current = false;
+    setSessionLoading(false);
     gameAudio.click();
     setPendingCompetitiveMode(null);
     setShowCountdown(false);
@@ -135,7 +149,7 @@ export default function App() {
   const finalizeResult = useCallback(
     (base: Omit<MatchResult, 'isNewPersonalBest' | 'previousPersonalBest' | 'unlockedAchievements'>) => {
       const { nextProgress, newlyUnlocked, isNewPB, previousPB } = recordMatchInProgress(
-        progress,
+        latestProgress.current,
         base,
       );
       setProgress(nextProgress);
@@ -158,12 +172,14 @@ export default function App() {
       }
       window.scrollTo({ top: 0, behavior: 'auto' });
     },
-    [progress],
+    [],
   );
 
   const handleStartCompetitive = useCallback(
     async (nickname: string) => {
-      if (!pendingCompetitiveMode) return;
+      if (!pendingCompetitiveMode || starting.current) return;
+      starting.current = true;
+      const version = ++requestVersion.current;
       const mode = pendingCompetitiveMode;
       setSessionLoading(true);
 
@@ -176,12 +192,18 @@ export default function App() {
 
       // Attempt secure server-generated session first
       const serverSession = await startCompetitiveSession(mode, enabledIds);
+      if (version !== requestVersion.current) return;
+      starting.current = false;
       if (serverSession) {
         setActiveSession({
           mode,
           nickname,
           sessionToken: serverSession.sessionToken,
-          questions: serverSession.questions,
+          questions: serverSession.questions.map(q => {
+            const localSource = QUESTION_BY_ID[q.id];
+            const index = localSource ? q.options.indexOf(localSource.options[localSource.correctIndex]) : -1;
+            return { ...q, localSource, localCorrectIndex: index >= 0 ? index as 0 | 1 | 2 | 3 : undefined };
+          }),
           isServerSession: true,
         });
       } else {
@@ -234,6 +256,7 @@ export default function App() {
       elapsedMs: number;
     }) => {
       if (!activeSession) return;
+      const version = requestVersion.current;
 
       if (activeSession.isServerSession && activeSession.sessionToken) {
         const res = await submitCompetitiveSession({
@@ -242,6 +265,7 @@ export default function App() {
           answers: payload.submittedAnswers,
           clientReportedTimeMs: payload.elapsedMs,
         });
+        if (version !== requestVersion.current) return;
 
         if (res.ok) {
           const d = res.data;
@@ -265,25 +289,19 @@ export default function App() {
           return;
         }
 
-        // If verification returned error, display clear error note
-        finalizeResult({
-          mode: activeSession.mode,
-          score: 0,
-          correctCount: 0,
-          incorrectCount: payload.submittedAnswers.length,
-          totalCount: payload.submittedAnswers.length,
-          accuracy: 0,
-          highestStreak: 0,
-          timeTakenMs: payload.elapsedMs,
-          leaderboardRank: null,
-          leaderboardSubmitted: false,
-          leaderboardStatusMessage: res.error,
-          topicBreakdown: [],
-          answers: [],
-          completedAt: new Date().toISOString(),
-          isServerValidated: false,
-        });
-        return;
+        // Preserve learning feedback even if the network or verification fails.
+        // These local answers never enter the online ranking.
+        if (payload.localRecords.length === 0 && payload.submittedAnswers.length > 0) {
+          finalizeResult({
+            mode: activeSession.mode, score: 0, correctCount: 0,
+            incorrectCount: 0, totalCount: 0, accuracy: 0, highestStreak: 0,
+            timeTakenMs: payload.elapsedMs, leaderboardRank: null,
+            leaderboardSubmitted: false, leaderboardStatusMessage: res.error,
+            topicBreakdown: [], answers: [], completedAt: new Date().toISOString(),
+            isServerValidated: false,
+          });
+          return;
+        }
       }
 
       // Offline fallback scoring summary
@@ -305,7 +323,7 @@ export default function App() {
         leaderboardRank: null,
         leaderboardSubmitted: false,
         leaderboardStatusMessage:
-          'स्थानीय मोड में खेला गया। ऑनलाइन लीडरबोर्ड के लिए सर्वर सत्र आवश्यक है।',
+          'स्थानीय परिणाम। यह स्कोर ऑनलाइन रैंकिंग में नहीं जोड़ा गया।',
         topicBreakdown: computeTopicBreakdown(recs),
         answers: recs,
         completedAt: new Date().toISOString(),
@@ -359,7 +377,8 @@ export default function App() {
           }}
         />
 
-        <main className="min-h-[calc(100vh-4rem)]">
+        <main className="min-h-[calc(100vh-4rem)]" inert={settingsOpen || Boolean(pendingCompetitiveMode) || showCountdown}>
+          <Suspense fallback={<p className="p-10 text-center text-[#E5BC5E]" role="status">खेल लोड हो रहा है…</p>}>
           <AnimatePresence mode="wait">
             <motion.div
               key={screen}
@@ -400,6 +419,7 @@ export default function App() {
 
               {screen === 'wordMatching' && (
                 <WordMatchingMode
+                  enabledCategories={(['paryayvachi', 'vilom', 'muhavare'] as const).filter(id => progress.enabledTopics[id])}
                   onComplete={(answers, ms, score) =>
                     handleCompleteNonCompetitive('wordMatching', answers, ms, score)
                   }
@@ -440,6 +460,7 @@ export default function App() {
               )}
             </motion.div>
           </AnimatePresence>
+          </Suspense>
         </main>
 
         {/* Pre-match rules & nickname modal */}
@@ -449,7 +470,7 @@ export default function App() {
               mode={pendingCompetitiveMode}
               initialNickname={progress.nickname}
               isLoading={sessionLoading}
-              onCancel={() => setPendingCompetitiveMode(null)}
+              onCancel={cancelPendingSession}
               onConfirm={(nick) => void handleStartCompetitive(nick)}
             />
           )}
@@ -484,3 +505,4 @@ export default function App() {
     </MotionConfig>
   );
 }
+

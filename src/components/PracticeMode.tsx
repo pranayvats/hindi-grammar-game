@@ -134,11 +134,13 @@ export function PracticeMode({
   useEffect(() => {
     if (!selectedTopic || !currentQ) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.repeat || document.querySelector('[aria-modal="true"]') ||
+          (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable="true"]'))) return;
       if (pickedIndex === null && ['1', '2', '3', '4'].includes(e.key)) {
         e.preventDefault();
         handleSelectOption(Number(e.key) - 1);
-      } else if (pickedIndex !== null && (e.key === 'Enter' || e.key === ' ')) {
+      } else if (pickedIndex !== null && (e.key === 'Enter' || e.key === ' ') &&
+          !(e.target instanceof HTMLButtonElement && !e.target.disabled)) {
         e.preventDefault();
         handleNext();
       }
@@ -226,7 +228,7 @@ export function PracticeMode({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2A3A58] pb-4">
         <button
           type="button"
-          onClick={() => setSelectedTopic(null)}
+          onClick={() => sessionAnswers.length ? onCompleteSession(sessionAnswers, Date.now() - startedAt) : setSelectedTopic(null)}
           className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-[#A8B3C7] hover:text-[#D4A843]"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -392,3 +394,4 @@ export function PracticeMode({
     </div>
   );
 }
+

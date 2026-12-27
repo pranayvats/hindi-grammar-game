@@ -1,5 +1,20 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  src: url("/fonts/noto-devanagari-regular.woff") format("woff");
+  font-weight: 400 500;
+  font-display: swap;
+  unicode-range: U+0900-097F,U+A8E0-A8FF,U+1CD0-1CFF,U+200C-200D;
+}
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  src: url("/fonts/noto-devanagari-bold.woff") format("woff");
+  font-weight: 600 900;
+  font-display: swap;
+  unicode-range: U+0900-097F,U+A8E0-A8FF,U+1CD0-1CFF,U+200C-200D;
+}
+
 @theme {
   --color-navy-950: #0B1220;
   --color-navy-900: #121B2E;
@@ -14,9 +29,9 @@
   --color-emerald-ok: #10B981;
   --color-red-err: #E05252;
 
-  --font-display: "Noto Sans Devanagari", "Mukta", system-ui, sans-serif;
-  --font-body: "Mukta", "Noto Sans Devanagari", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-body: "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
@@ -63,6 +78,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+.arena-title { font-size: clamp(2.55rem, 6vw, 4.85rem); line-height: 1.2; letter-spacing: -0.035em; }
+.arena-hero { isolation: isolate; }
+.arena-summary { box-shadow: 0 16px 44px #02060f90, inset 0 1px 0 #e5bc5e30; position: relative; }
+.arena-emblem { display: grid; place-items: center; width: 76px; height: 76px; margin: -4px auto 16px; border: 1px solid #d4a84370; border-radius: 50%; background: #0b1220; box-shadow: 0 0 0 5px #d4a84312, 0 0 0 6px #d4a84330; }
+.arena-emblem span { font-family: var(--font-display); font-size: 3rem; font-weight: 800; color: #e5bc5e; line-height: 1; padding-top: .2em; }
+.arena-mode { position: relative; overflow: hidden; box-shadow: 0 9px 22px #02060f3d; }
+.arena-mode-featured { background-image: linear-gradient(125deg,#23314b, #121b2e 55%); }
+.arena-mode-icon { display:inline-grid; place-items:center; width:52px; height:52px; border-radius:13px; border:1px solid #d4a84344; background:#d4a84310; }
+.arena-mode:focus-visible { outline-offset: 4px; }
+button:enabled { cursor: pointer; }
+button:enabled:not([draggable=true]):active { filter: brightness(.93); }
+button:disabled { cursor: default; }
+@media (min-width: 1024px) { .arena-modes > :nth-child(2) { grid-column: span 3; } }
+@media (max-width: 420px) { header > div { gap: .5rem !important; } header button span { font-size: 1rem; } }
+
 /* Respect reduced motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -72,3 +102,4 @@
     scroll-behavior: auto !important;
   }
 }
+

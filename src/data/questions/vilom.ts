@@ -24,9 +24,9 @@ export const vilomQuestions: GrammarQuestion[] = [
     topic: 'vilom',
     difficulty: 'easy',
     prompt: '‘आदर’ शब्द का विलोम शब्द क्या होगा?',
-    options: ['निरादर', 'अनादर', 'उदासीन', 'विरोध'],
+    options: ['सम्मान', 'अनादर', 'उदासीन', 'विरोध'],
     correctIndex: 1,
-    explanation: '‘आदर’ का मानक विलोम ‘अनादर’ होता है (निरादर भी प्रयोग में आता है, किंतु ‘अन् + आदर’ मानक रूप है)।',
+    explanation: '‘आदर’ का विलोम ‘अनादर’ है। ‘निरादर’ भी इसका स्वीकार्य विलोम है।',
   },
   {
     id: 'vl-4',
@@ -60,7 +60,7 @@ export const vilomQuestions: GrammarQuestion[] = [
     topic: 'vilom',
     difficulty: 'medium',
     prompt: '‘जंगम’ शब्द का सही विलोम क्या है?',
-    options: ['अचल', 'स्थावर', 'चंचल', 'स्थूल'],
+    options: ['गतिशील', 'स्थावर', 'चंचल', 'स्थूल'],
     correctIndex: 1,
     explanation: 'जो चल सके उसे ‘जंगम’ और जो स्थिर रहे उसे ‘स्थावर’ कहते हैं।',
   },
@@ -69,7 +69,7 @@ export const vilomQuestions: GrammarQuestion[] = [
     topic: 'vilom',
     difficulty: 'medium',
     prompt: '‘कृतज्ञ’ शब्द का विलोम शब्द क्या है?',
-    options: ['कृतार्थ', 'कृतघ्न', 'अकृतज्ञ', 'दयालु'],
+    options: ['कृतार्थ', 'कृतघ्न', 'आभारी', 'दयालु'],
     correctIndex: 1,
     explanation: 'उपकार मानने वाला ‘कृतज्ञ’ और उपकार न मानने वाला ‘कृतघ्न’ कहलाता है।',
   },
@@ -110,3 +110,4 @@ export const vilomQuestions: GrammarQuestion[] = [
     explanation: '‘अतिवृष्टि’ (अधिक वर्षा) का विलोम ‘अनावृष्टि’ (वर्षा न होना) होता है, ‘अधिकवृष्टि’ नहीं।',
   },
 ];
+

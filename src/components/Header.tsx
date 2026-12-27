@@ -26,7 +26,7 @@ export function Header({ currentScreen, onNavigate, onOpenSettings }: HeaderProp
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#2A3A58] bg-[#0B1220]/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:gap-8 lg:px-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <button
           type="button"
@@ -43,7 +43,7 @@ export function Header({ currentScreen, onNavigate, onOpenSettings }: HeaderProp
         {/* Zone 2: 4 concise single-line nav links */}
         <nav
           aria-label="मुख्य नेविगेशन"
-          className="hidden items-center gap-7 md:flex"
+          className="hidden items-center gap-5 lg:flex"
         >
           {NAV_ITEMS.map((item) => {
             const active =
@@ -82,7 +82,7 @@ export function Header({ currentScreen, onNavigate, onOpenSettings }: HeaderProp
           <button
             type="button"
             onClick={onOpenSettings}
-            className="hidden items-center gap-2 whitespace-nowrap shrink-0 rounded-md border border-[#D4A843]/60 bg-[#121B2E] px-4 py-2 text-sm font-semibold text-[#F5F1E8] transition-colors hover:border-[#D4A843] hover:bg-[#18233A] md:inline-flex"
+            className="hidden items-center gap-2 whitespace-nowrap shrink-0 rounded-md border border-[#D4A843]/60 bg-[#121B2E] px-4 py-2 text-sm font-semibold text-[#F5F1E8] transition-colors hover:border-[#D4A843] hover:bg-[#18233A] lg:inline-flex"
           >
             <SlidersHorizontal className="h-4 w-4 text-[#D4A843]" />
             <span>सेटिंग्स</span>
@@ -91,7 +91,7 @@ export function Header({ currentScreen, onNavigate, onOpenSettings }: HeaderProp
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-[#2A3A58] bg-[#121B2E] text-[#F5F1E8] md:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-[#2A3A58] bg-[#121B2E] text-[#F5F1E8] lg:hidden"
             aria-label={mobileMenuOpen ? 'मेनू बंद करें' : 'मेनू खोलें'}
             aria-expanded={mobileMenuOpen}
           >
@@ -104,7 +104,7 @@ export function Header({ currentScreen, onNavigate, onOpenSettings }: HeaderProp
       {mobileMenuOpen && (
         <nav
           aria-label="मोबाइल नेविगेशन"
-          className="border-t border-[#2A3A58] bg-[#121B2E] px-4 py-3 md:hidden"
+          className="border-t border-[#2A3A58] bg-[#121B2E] px-4 py-3 lg:hidden"
         >
           <div className="flex flex-col gap-1">
             {NAV_ITEMS.map((item) => {
@@ -141,3 +141,4 @@ export function Header({ currentScreen, onNavigate, onOpenSettings }: HeaderProp
     </header>
   );
 }
+

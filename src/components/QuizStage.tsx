@@ -71,6 +71,10 @@ export function QuizStage({
 
   const startedAtRef = useRef<number>(Date.now());
   const finishedRef = useRef<boolean>(false);
+  const [finishing, setFinishing] = useState(false);
+  const lockedRef = useRef(false);
+  const answersRef = useRef<Array<{ questionId: string; selectedIndex: number }>>([]);
+  const recordsRef = useRef<AnswerRecord[]>([]);
   const advanceTimerRef = useRef<number | null>(null);
 
   const totalCount =
@@ -84,6 +88,7 @@ export function QuizStage({
     ) => {
       if (finishedRef.current) return;
       finishedRef.current = true;
+      setFinishing(true);
       if (advanceTimerRef.current) {
         window.clearTimeout(advanceTimerRef.current);
       }
@@ -109,11 +114,11 @@ export function QuizStage({
       setRemainingMs(left);
       if (left <= 0 && !finishedRef.current) {
         window.clearInterval(interval);
-        triggerFinish(submittedAnswers, localRecords);
+        triggerFinish(answersRef.current, recordsRef.current);
       }
     }, 100);
     return () => window.clearInterval(interval);
-  }, [localRecords, session.mode, submittedAnswers, triggerFinish]);
+  }, [session.mode, triggerFinish]);
 
   useEffect(() => {
     return () => {
@@ -125,17 +130,24 @@ export function QuizStage({
 
   const handleSelect = useCallback(
     (optIdx: number) => {
-      if (!currentQ || selectedOpt !== null || finishedRef.current) return;
+      if (!currentQ || lockedRef.current || finishedRef.current ||
+          !Number.isInteger(optIdx) || optIdx < 0 || optIdx > 3) return;
+      if (session.mode === 'timeChallenge' && Date.now() - startedAtRef.current >= TIME_CHALLENGE_DURATION_MS) {
+        triggerFinish(answersRef.current, recordsRef.current);
+        return;
+      }
+      lockedRef.current = true;
       setSelectedOpt(optIdx);
 
       const nextSubmitted = [
-        ...submittedAnswers,
+        ...answersRef.current,
         { questionId: currentQ.id, selectedIndex: optIdx },
       ];
+      answersRef.current = nextSubmitted;
       setSubmittedAnswers(nextSubmitted);
 
       let nextLocal = localRecords;
-      if (!session.isServerSession && currentQ.localSource && currentQ.localCorrectIndex !== undefined) {
+      if (currentQ.localSource && currentQ.localCorrectIndex !== undefined) {
         const isCorrect = optIdx === currentQ.localCorrectIndex;
         const nextStreak = isCorrect ? localStreak + 1 : 0;
         const { points, multiplier } = calculateQuestionPoints(
@@ -162,6 +174,7 @@ export function QuizStage({
           explanation: currentQ.localSource.explanation,
         };
         nextLocal = [...localRecords, rec];
+        recordsRef.current = nextLocal;
         setLocalRecords(nextLocal);
       } else {
         // Server-authoritative session: keep feedback crisp and neutral until server returns verified results
@@ -175,6 +188,7 @@ export function QuizStage({
         } else {
           setCurrentIndex((prev) => prev + 1);
           setSelectedOpt(null);
+          lockedRef.current = false;
         }
       }, delay);
     },
@@ -195,7 +209,9 @@ export function QuizStage({
   // Keyboard 1-4 controls
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (selectedOpt !== null) return;
+      if (selectedOpt !== null || e.repeat ||
+          document.querySelector('[aria-modal="true"]') ||
+          (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable="true"]'))) return;
       if (['1', '2', '3', '4'].includes(e.key)) {
         e.preventDefault();
         handleSelect(Number(e.key) - 1);
@@ -351,7 +367,7 @@ export function QuizStage({
                   <button
                     key={`${currentQ.id}-opt-${idx}`}
                     type="button"
-                    disabled={selectedOpt !== null}
+                    disabled={selectedOpt !== null || finishing}
                     onClick={() => handleSelect(idx)}
                     className={`flex min-h-[60px] items-center gap-3 rounded-md border px-4 py-3 text-left text-base font-medium transition-colors disabled:cursor-default ${style}`}
                   >
@@ -380,9 +396,13 @@ export function QuizStage({
 
       {session.isServerSession && (
         <p className="mt-4 text-center text-xs text-[#A8B3C7]">
-          निष्पक्ष प्रतिस्पर्धा के लिए अंतिम स्कोर, सही उत्तर और विस्तृत व्याख्या मुकाबला समाप्त होने पर सर्वर द्वारा सत्यापित कर दिखाए जाते हैं।
+          अंतिम स्कोर और विस्तृत व्याख्या मुकाबला समाप्त होने पर सर्वर से प्राप्त होंगी।
         </p>
+      )}
+      {finishing && (
+        <p role="status" className="mt-6 text-center text-[#E5BC5E]">परिणाम तैयार हो रहे हैं…</p>
       )}
     </div>
   );
 }
+

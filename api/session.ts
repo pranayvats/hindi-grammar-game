@@ -1,11 +1,11 @@
 import type { Request, Response } from 'express';
 import {
-  checkRateLimit,
   createCompetitiveSession,
 } from '../src/lib/server/sessionEngine';
 import { isSupabaseConfigured } from '../src/lib/server/supabaseAdmin';
 import type { CompetitiveMode, TopicId } from '../src/types/game';
 import { TOPICS } from '../src/data/topics';
+import { allowRequest } from '../src/lib/server/rateLimit';
 
 const VALID_TOPIC_IDS = new Set<string>(TOPICS.map((t) => t.id));
 
@@ -15,12 +15,7 @@ export default async function handler(req: Request, res: Response) {
     return res.status(405).json({ error: 'केवल POST अनुरोध अनुमत है।' });
   }
 
-  const clientIp =
-    (typeof req.headers['x-forwarded-for'] === 'string'
-      ? req.headers['x-forwarded-for'].split(',')[0].trim()
-      : req.socket?.remoteAddress) || 'unknown';
-
-  if (!checkRateLimit(`session:${clientIp}`, 25)) {
+  if (!await allowRequest(req, 'session', 25)) {
     return res.status(429).json({ error: 'बहुत अधिक अनुरोध। कृपया एक मिनट बाद प्रयास करें।' });
   }
 
@@ -37,9 +32,19 @@ export default async function handler(req: Request, res: Response) {
     );
   }
 
-  const session = createCompetitiveSession(mode as CompetitiveMode, enabledTopicIds);
-  return res.status(200).json({
-    ...session,
-    supabaseConnected: isSupabaseConfigured(),
-  });
+  // All ranked players receive questions from the same syllabus. Custom topic
+  // sets remain available locally and never share the competitive ranking.
+  if (enabledTopicIds && new Set(enabledTopicIds).size !== VALID_TOPIC_IDS.size) {
+    return res.status(422).json({ error: 'चुने हुए विषयों के साथ स्थानीय मुकाबला खेलें।' });
+  }
+  try {
+    const session = createCompetitiveSession(mode as CompetitiveMode);
+    return res.status(200).json({
+      ...session,
+      supabaseConnected: isSupabaseConfigured(),
+    });
+  } catch {
+    return res.status(503).json({ error: 'ऑनलाइन सत्र अभी उपलब्ध नहीं है।' });
+  }
 }
+

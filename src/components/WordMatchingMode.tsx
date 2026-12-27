@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowLeft, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import type { AnswerRecord, MatchingCategory, MatchingPair } from '../types/game';
@@ -7,6 +7,7 @@ import { shuffleRandom } from '../lib/scoring';
 import { gameAudio } from '../lib/audio';
 
 interface WordMatchingModeProps {
+  enabledCategories: MatchingCategory[];
   onComplete: (answers: AnswerRecord[], durationMs: number, score: number) => void;
   onExitHome: () => void;
 }
@@ -15,7 +16,8 @@ type CategoryFilter = MatchingCategory | 'all';
 
 const ROUND_SIZE = 6;
 
-export function WordMatchingMode({ onComplete, onExitHome }: WordMatchingModeProps) {
+export function WordMatchingMode({ enabledCategories, onComplete, onExitHome }: WordMatchingModeProps) {
+  const [availableCategories] = useState(() => enabledCategories);
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [roundKey, setRoundKey] = useState(0);
   const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
@@ -26,21 +28,24 @@ export function WordMatchingMode({ onComplete, onExitHome }: WordMatchingModePro
   const [lastExplanation, setLastExplanation] = useState<string | null>(null);
   const [startedAt, setStartedAt] = useState<number>(Date.now());
   const [records, setRecords] = useState<AnswerRecord[]>([]);
+  const flashTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (flashTimer.current !== null) clearTimeout(flashTimer.current); }, []);
 
   const roundPairs = useMemo<MatchingPair[]>(() => {
     const source =
       category === 'all'
-        ? MATCHING_PAIRS
-        : MATCHING_PAIRS.filter((p) => p.category === category);
+        ? MATCHING_PAIRS.filter(p => availableCategories.includes(p.category))
+        : MATCHING_PAIRS.filter((p) => p.category === category && availableCategories.includes(p.category));
     return shuffleRandom(source).slice(0, ROUND_SIZE);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category, roundKey]);
+  }, [category, roundKey, availableCategories]);
 
   const rightColumn = useMemo<MatchingPair[]>(() => {
     return shuffleRandom(roundPairs);
   }, [roundPairs]);
 
   const resetRound = useCallback((nextCategory?: CategoryFilter) => {
+    if (flashTimer.current !== null) clearTimeout(flashTimer.current);
     gameAudio.click();
     if (nextCategory) setCategory(nextCategory);
     setRoundKey((k) => k + 1);
@@ -56,7 +61,7 @@ export function WordMatchingMode({ onComplete, onExitHome }: WordMatchingModePro
 
   const attemptMatch = useCallback(
     (leftId: string, rightId: string) => {
-      if (matchedIds.has(leftId) || matchedIds.has(rightId)) return;
+      if (matchedIds.has(leftId) || matchedIds.has(rightId) || matchedIds.size === roundPairs.length) return;
       const leftPair = roundPairs.find((p) => p.id === leftId);
       if (!leftPair) return;
 
@@ -76,6 +81,7 @@ export function WordMatchingMode({ onComplete, onExitHome }: WordMatchingModePro
               ? 'vilom'
               : 'muhavare';
 
+        const prevStreak = records.at(-1)?.streakAtAnswer ?? 0;
         const nextRecords: AnswerRecord[] = [
           ...records,
           {
@@ -87,26 +93,29 @@ export function WordMatchingMode({ onComplete, onExitHome }: WordMatchingModePro
             correctOption: leftPair.right,
             isCorrect: true,
             pointsEarned: 150,
-            streakAtAnswer: nextMatched.size,
+            streakAtAnswer: prevStreak + 1,
             multiplierAtAnswer: 1,
             explanation: leftPair.explanation,
           },
         ];
         setRecords(nextRecords);
 
-        if (nextMatched.size === roundPairs.length) {
-          const finalScore = Math.max(100, roundPairs.length * 150 - mistakes * 25);
-          window.setTimeout(() => {
-            onComplete(nextRecords, Date.now() - startedAt, finalScore);
-          }, 550);
-        }
       } else {
+        const rightPair = roundPairs.find(p => p.id === rightId);
+        if (!rightPair) return;
         gameAudio.incorrect();
         setMistakes((m) => m + 1);
         setWrongFlash({ leftId, rightId });
         setSelectedLeftId(null);
         setDraggingLeftId(null);
-        window.setTimeout(() => setWrongFlash(null), 450);
+        setRecords(prev => [...prev, {
+          questionId: leftPair.id, topic: leftPair.category, difficulty: 'medium',
+          prompt: `${leftPair.left} का सही मिलान`, selectedOption: rightPair.right,
+          correctOption: leftPair.right, isCorrect: false, pointsEarned: 0,
+          streakAtAnswer: 0, multiplierAtAnswer: 1, explanation: leftPair.explanation,
+        }]);
+        if (flashTimer.current !== null) clearTimeout(flashTimer.current);
+        flashTimer.current = window.setTimeout(() => setWrongFlash(null), 450);
       }
     },
     [matchedIds, mistakes, onComplete, records, roundPairs, startedAt],
@@ -159,7 +168,7 @@ export function WordMatchingMode({ onComplete, onExitHome }: WordMatchingModePro
             { id: 'vilom', label: MATCHING_CATEGORY_LABELS.vilom },
             { id: 'muhavare', label: MATCHING_CATEGORY_LABELS.muhavare },
           ] as Array<{ id: CategoryFilter; label: string }>
-        ).map((tab) => (
+        ).filter(tab => tab.id === 'all' || availableCategories.includes(tab.id)).map((tab) => (
           <button
             key={tab.id}
             type="button"
@@ -184,11 +193,13 @@ export function WordMatchingMode({ onComplete, onExitHome }: WordMatchingModePro
             const isSelected = selectedLeftId === pair.id;
             const isWrong = wrongFlash?.leftId === pair.id;
             return (
-              <motion.button
+              <button
                 key={pair.id}
                 type="button"
                 draggable={!isMatched}
-                onDragStart={() => {
+                onDragStart={(e) => {
+                  e.dataTransfer.setData('text/plain', pair.id);
+                  e.dataTransfer.effectAllowed = 'move';
                   setDraggingLeftId(pair.id);
                   setSelectedLeftId(pair.id);
                 }}
@@ -198,7 +209,6 @@ export function WordMatchingMode({ onComplete, onExitHome }: WordMatchingModePro
                   gameAudio.click();
                   setSelectedLeftId(isSelected ? null : pair.id);
                 }}
-                whileTap={!isMatched ? { scale: 0.98 } : undefined}
                 className={`flex min-h-[58px] w-full items-center justify-between gap-2 rounded-md border px-4 py-3 text-left text-base font-semibold transition-colors ${
                   isMatched
                     ? 'border-[#10B981]/60 bg-[#10B981]/12 text-[#10B981]'
@@ -209,10 +219,10 @@ export function WordMatchingMode({ onComplete, onExitHome }: WordMatchingModePro
                         : 'cursor-grab border-[#2A3A58] bg-[#121B2E] text-[#F5F1E8] hover:border-[#D4A843]/70 active:cursor-grabbing'
                 }`}
               >
-                <span className="min-w-0 break-words">{pair.left}</span>
+                <span className="min-w-0 break-words">{pair.left}<small className="block text-xs font-normal text-[#A8B3C7]">{MATCHING_CATEGORY_LABELS[pair.category]}</small></span>
                 {isMatched && <CheckCircle2 className="h-5 w-5 shrink-0 text-[#10B981]" />}
                 {isWrong && <XCircle className="h-5 w-5 shrink-0 text-[#E05252]" />}
-              </motion.button>
+              </button>
             );
           })}
         </div>
@@ -233,7 +243,8 @@ export function WordMatchingMode({ onComplete, onExitHome }: WordMatchingModePro
                 }}
                 onDrop={(e) => {
                   e.preventDefault();
-                  if (activeSource) attemptMatch(activeSource, pair.id);
+                  const source = e.dataTransfer.getData('text/plain') || activeSource;
+                  if (source) attemptMatch(source, pair.id);
                 }}
                 onClick={() => {
                   if (activeSource) attemptMatch(activeSource, pair.id);
@@ -269,6 +280,13 @@ export function WordMatchingMode({ onComplete, onExitHome }: WordMatchingModePro
           {lastExplanation}
         </motion.div>
       )}
+      {roundPairs.length > 0 && matchedIds.size === roundPairs.length && (
+        <button type="button" className="mt-5 min-h-12 rounded-lg bg-[#D4A843] px-6 font-bold text-[#0B1220]"
+          onClick={() => onComplete(records, Date.now() - startedAt, Math.max(0, roundPairs.length * 150 - mistakes * 25))}>
+          परिणाम देखें
+        </button>
+      )}
     </div>
   );
 }
+
