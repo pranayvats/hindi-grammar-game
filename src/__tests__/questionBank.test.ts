@@ -1,17 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_QUESTIONS, QUESTION_BANK_BY_TOPIC } from '../data/questions';
+import { MATCHING_PAIRS } from '../data/matchingPairs';
 import { TOPICS } from '../data/topics';
 
 describe('Hindi grammar question bank integrity', () => {
-  it('contains at least 150 unique questions across all 13 topics', () => {
+  it('contains exactly 156 unique questions across all 13 topics', () => {
     expect(TOPICS).toHaveLength(13);
-    expect(ALL_QUESTIONS.length).toBeGreaterThanOrEqual(150);
+    expect(ALL_QUESTIONS.length).toBe(156);
 
     const ids = new Set(ALL_QUESTIONS.map((q) => q.id));
     expect(ids.size).toBe(ALL_QUESTIONS.length);
 
     const prompts = new Set(ALL_QUESTIONS.map((q) => q.prompt.trim()));
     expect(prompts.size).toBe(ALL_QUESTIONS.length);
+  });
+
+  it('has 30 distinct matching pairs, without repeated answers in a category', () => {
+    expect(MATCHING_PAIRS).toHaveLength(30);
+    expect(new Set(MATCHING_PAIRS.map(p => p.id)).size).toBe(30);
+    for (const category of ['paryayvachi', 'vilom', 'muhavare']) {
+      const pairs = MATCHING_PAIRS.filter(p => p.category === category);
+      expect(pairs).toHaveLength(10);
+      expect(new Set(pairs.map(p => p.left)).size).toBe(10);
+      expect(new Set(pairs.map(p => p.right)).size).toBe(10);
+    }
   });
 
   it('ensures every topic has easy, medium, and hard questions', () => {
@@ -35,3 +47,4 @@ describe('Hindi grammar question bank integrity', () => {
     }
   });
 });
+

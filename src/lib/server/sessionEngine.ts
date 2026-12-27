@@ -4,9 +4,9 @@ import type {
   CompetitiveMode,
   PublicQuestion,
   TopicId,
-} from '../../types/game';
-import { ALL_QUESTIONS, QUESTION_BY_ID, getQuestionsByTopics } from '../../data/questions';
-import { getDefaultEnabledTopics } from '../../data/topics';
+} from '../../types/game.js';
+import { ALL_QUESTIONS, QUESTION_BY_ID, getQuestionsByTopics } from '../../data/questions/index.js';
+import { getDefaultEnabledTopics } from '../../data/topics.js';
 import {
   calculateQuestionPoints,
   computeTopicBreakdown,
@@ -16,14 +16,25 @@ import {
   shuffleWithRng,
   createSeededRng,
   toPublicQuestion,
-} from '../scoring';
+} from '../scoring.js';
 
 // Signing secret read from env with safe ephemeral fallback for local dev/preview
 const EPHEMERAL_DEV_SECRET = crypto.randomBytes(32).toString('hex');
 
 function getSigningSecret(): string {
-  return process.env.SESSION_SIGNING_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || EPHEMERAL_DEV_SECRET;
+  const secret = process.env.SESSION_SIGNING_SECRET;
+  if (secret && secret.length >= 32) return secret;
+  // Never use a database credential for another purpose or issue tokens with
+  // a per-instance secret on a serverless deployment.
+  if (process.env.VERCEL || process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error('SESSION_SIGNING_SECRET must contain at least 32 characters');
+  }
+  return EPHEMERAL_DEV_SECRET;
 }
+
+export const COUNTDOWN_MS = 2800;
+export const TIMED_ROUND_MS = 60_000;
+export const TIME_GRACE_MS = 8000;
 
 export interface SessionPayload {
   sid: string;
@@ -56,7 +67,7 @@ export interface VerifiedSubmission {
 
 const MAX_TIME_MS: Record<CompetitiveMode, number> = {
   mahayuddh: 10 * 60 * 1000, // 10 minutes
-  timeChallenge: 95 * 1000, // 60s match + generous network grace window
+  timeChallenge: COUNTDOWN_MS + TIMED_ROUND_MS + TIME_GRACE_MS,
 };
 
 const MIN_MS_PER_QUESTION = 350;
@@ -82,6 +93,7 @@ export function checkRateLimit(identifier: string, limitPerMinute = 30): boolean
   const key = identifier || 'unknown';
   const existing = rateBuckets.get(key);
   if (!existing || existing.resetAt < now) {
+    if (rateBuckets.size >= 10_000) return false;
     rateBuckets.set(key, { count: 1, resetAt: now + 60_000 });
     return true;
   }
@@ -114,7 +126,7 @@ export function createSessionToken(payload: SessionPayload): string {
 }
 
 export function verifySessionToken(token: string): SessionPayload | null {
-  if (!token || typeof token !== 'string') return null;
+  if (!token || typeof token !== 'string' || token.length > 8192) return null;
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [encoded, signature] = parts;
@@ -128,6 +140,9 @@ export function verifySessionToken(token: string): SessionPayload | null {
   try {
     const parsed = JSON.parse(base64UrlDecode(encoded)) as SessionPayload;
     if (!parsed.sid || !parsed.mode || !Array.isArray(parsed.questionIds)) return null;
+    if (!Number.isSafeInteger(parsed.issuedAt) || !Number.isSafeInteger(parsed.expiresAt) ||
+        !Number.isInteger(parsed.seed) || parsed.questionIds.length < 1 ||
+        parsed.questionIds.length > 60 || new Set(parsed.questionIds).size !== parsed.questionIds.length) return null;
     if (parsed.mode !== 'mahayuddh' && parsed.mode !== 'timeChallenge') return null;
     return parsed;
   } catch {
@@ -234,16 +249,20 @@ export function verifyAndScoreSubmission(params: {
     return { ok: false, status: 400, error: 'अमान्य उत्तर संख्या।' };
   }
 
-  const serverElapsedMs = Math.max(0, now - payload.issuedAt);
+  const serverElapsedMs = Math.max(0, now - payload.issuedAt - COUNTDOWN_MS);
   const effectiveTimeMs =
     payload.mode === 'timeChallenge'
-      ? Math.min(60_000, Math.max(1000, Math.min(params.clientReportedTimeMs ?? serverElapsedMs, serverElapsedMs + 2000)))
+      ? Math.min(TIMED_ROUND_MS, Math.max(1000, serverElapsedMs))
       : Math.max(1000, serverElapsedMs);
 
   // Guard against impossibly fast automated submissions
   const answeredCount = params.answers.length;
-  if (answeredCount > 0 && serverElapsedMs < answeredCount * MIN_MS_PER_QUESTION) {
+  if (answeredCount > 0 && effectiveTimeMs < answeredCount * MIN_MS_PER_QUESTION) {
     return { ok: false, status: 400, error: 'सत्र समय अस्वाभाविक रूप से कम है।' };
+  }
+  if (payload.mode === 'timeChallenge' && answeredCount < payload.questionIds.length &&
+      serverElapsedMs < TIMED_ROUND_MS - 1000) {
+    return { ok: false, status: 400, error: 'समय चुनौती अभी पूरी नहीं हुई है।' };
   }
 
   // Enforce strict question ordering & prevent duplicates
@@ -349,3 +368,4 @@ export function verifyAndScoreSubmission(params: {
     },
   };
 }
+

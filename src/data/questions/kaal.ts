@@ -1,4 +1,4 @@
-import type { GrammarQuestion } from '../../types/game';
+import type { GrammarQuestion } from '../../types/game.js';
 
 export const kaalQuestions: GrammarQuestion[] = [
   {
@@ -17,7 +17,7 @@ export const kaalQuestions: GrammarQuestion[] = [
     prompt: '“कल हम सब चिड़ियाघर गए थे।” इस वाक्य में भूतकाल का कौन-सा भेद है?',
     options: ['सामान्य भूतकाल', 'आसन्न भूतकाल', 'पूर्ण भूतकाल', 'अपूर्ण भूतकाल'],
     correctIndex: 2,
-    explanation: 'क्रिया के भूतकाल में बहुत पहले पूर्ण हो जाने का बोध होने से यह पूर्ण भूतकाल है।',
+    explanation: 'क्रिया के भूतकाल में बीते समय में पूर्ण हो जाने का बोध होने से यह पूर्ण भूतकाल है।',
   },
   {
     id: 'kl-3',
@@ -110,3 +110,4 @@ export const kaalQuestions: GrammarQuestion[] = [
     explanation: '“पढ़ा रहे होंगे” से वर्तमान समय में क्रिया होने का संदेह झलकता है, जबकि पहला विकल्प संदिग्ध भूतकाल है।',
   },
 ];
+

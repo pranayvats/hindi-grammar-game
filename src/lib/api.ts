@@ -37,13 +37,18 @@ export async function startCompetitiveSession(
   enabledTopicIds: TopicId[],
 ): Promise<StartSessionResponse | null> {
   try {
+    if (new Set(enabledTopicIds).size !== 13) return null;
     const res = await fetch('/api/session', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mode, enabledTopicIds }),
+      signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return null;
-    return (await res.json()) as StartSessionResponse;
+    const data = (await res.json()) as StartSessionResponse;
+    if (!data || typeof data.sessionToken !== 'string' || !Array.isArray(data.questions) ||
+        !data.questions.length || data.mode !== mode) return null;
+    return data;
   } catch {
     return null;
   }
@@ -60,6 +65,7 @@ export async function submitCompetitiveSession(params: {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params),
+      signal: AbortSignal.timeout(10000),
     });
     const body = (await res.json()) as SubmitMatchResponse & { error?: string };
     if (!res.ok) {
@@ -80,7 +86,7 @@ export async function fetchLeaderboard(
 ): Promise<LeaderboardResponse> {
   try {
     const url = `/api/leaderboard?mode=${encodeURIComponent(mode)}&range=${encodeURIComponent(range)}`;
-    const res = await fetch(url, { method: 'GET' });
+    const res = await fetch(url, { method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(8000) });
     if (!res.ok) {
       return {
         available: false,
@@ -101,3 +107,4 @@ export async function fetchLeaderboard(
     };
   }
 }
+

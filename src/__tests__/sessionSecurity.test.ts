@@ -3,6 +3,7 @@ import {
   createCompetitiveSession,
   verifyAndScoreSubmission,
   verifySessionToken,
+  createSessionToken,
 } from '../lib/server/sessionEngine';
 import { QUESTION_BY_ID } from '../data/questions';
 import { permuteOptions } from '../lib/scoring';
@@ -15,6 +16,20 @@ describe('server-side competitive session security', () => {
       expect('correctIndex' in q).toBe(false);
       expect('explanation' in q).toBe(false);
     }
+  });
+
+  it('rejects early partial timed submissions, including an empty answer list', () => {
+    const session = createCompetitiveSession('timeChallenge');
+    expect(verifyAndScoreSubmission({sessionToken: session.sessionToken, nickname: 'शब्दवीर', answers: []}).ok).toBe(false);
+  });
+
+  it('rejects a reordered or incomplete match even with an authentic token', () => {
+    const session = createCompetitiveSession('mahayuddh');
+    const payload = verifySessionToken(session.sessionToken)!;
+    const token = createSessionToken({...payload, issuedAt: Date.now() - 30_000});
+    const answers = payload.questionIds.map(questionId => ({questionId, selectedIndex: 0}));
+    expect(verifyAndScoreSubmission({sessionToken: token, nickname: 'शब्दवीर', answers: answers.slice(1)}).ok).toBe(false);
+    expect(verifyAndScoreSubmission({sessionToken: token, nickname: 'शब्दवीर', answers: answers.reverse()}).ok).toBe(false);
   });
 
   it('rejects tampered session tokens', () => {
@@ -68,3 +83,4 @@ describe('server-side competitive session security', () => {
     }
   });
 });
+

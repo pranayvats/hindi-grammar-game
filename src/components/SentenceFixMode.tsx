@@ -97,10 +97,13 @@ export function SentenceFixMode({ onComplete, onExitHome }: SentenceFixModeProps
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat || document.querySelector('[aria-modal="true"]') ||
+          (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable="true"]'))) return;
       if (pickedIndex === null && ['1', '2', '3', '4'].includes(e.key)) {
         e.preventDefault();
         handleSelect(Number(e.key) - 1);
-      } else if (pickedIndex !== null && (e.key === 'Enter' || e.key === ' ')) {
+      } else if (pickedIndex !== null && (e.key === 'Enter' || e.key === ' ') &&
+          !(e.target instanceof HTMLButtonElement && !e.target.disabled)) {
         e.preventDefault();
         handleNext();
       }
@@ -233,3 +236,4 @@ export function SentenceFixMode({ onComplete, onExitHome }: SentenceFixModeProps
     </div>
   );
 }
+

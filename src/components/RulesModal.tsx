@@ -25,6 +25,7 @@ export function RulesModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
     const check = sanitizeNickname(nickname);
     if (!check.valid) {
       setError(check.error || 'कृपया मान्य उपनाम दर्ज करें।');
@@ -36,7 +37,7 @@ export function RulesModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1220]/85 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#0B1220]/85 p-3 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="rules-modal-title"
@@ -46,7 +47,7 @@ export function RulesModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96 }}
         transition={{ duration: 0.2 }}
-        className="w-full max-w-lg rounded-lg border border-[#2A3A58] bg-[#121B2E] p-6"
+        className="max-h-[95dvh] w-full max-w-lg overflow-y-auto rounded-xl border border-[#2A3A58] bg-[#121B2E] p-5 sm:p-6"
       >
         <div className="flex items-start justify-between gap-4 border-b border-[#2A3A58] pb-4">
           <div>
@@ -71,7 +72,7 @@ export function RulesModal({
         <div className="mt-5 space-y-4">
           <p className="text-sm text-[#A8B3C7]">
             {mode === 'mahayuddh'
-              ? 'इस मुकाबले में कुल 15 प्रश्न होंगे — 5 सरल, 5 मध्यम और 5 कठिन। प्रत्येक उत्तर के बाद प्रश्न क्रम और विकल्प सुरक्षित रूप से सत्यापित किए जाते हैं।'
+              ? 'सभी विषय सक्रिय होने पर 15 प्रश्न होंगे — 5 सरल, 5 मध्यम और 5 कठिन। चुने हुए विषयों के साथ स्थानीय मुकाबला भी खेल सकते हैं।'
               : 'आपको 60 सेकंड मिलेंगे। बिना रुके अधिक से अधिक सही उत्तर दें और लगातार सही श्रृंखला बनाकर गुणक अंक अर्जित करें।'}
           </p>
 
@@ -124,13 +125,13 @@ export function RulesModal({
                 setNickname(e.target.value);
                 if (error) setError(null);
               }}
-              placeholder="उदाहरण: आरव_8C"
+              placeholder="उदाहरण: शब्दवीर"
               maxLength={20}
               autoFocus
               className="mt-1.5 w-full rounded-md border border-[#2A3A58] bg-[#0B1220] px-3.5 py-2.5 text-base text-[#F5F1E8] placeholder:text-[#A8B3C7]/50 focus:border-[#D4A843]"
             />
             <p className="mt-1 text-xs text-[#A8B3C7]">
-              कोई ईमेल, फ़ोन नंबर या पूरा नाम आवश्यक नहीं है।
+              केवल काल्पनिक उपनाम लिखें। यह ऑनलाइन रैंकिंग में सार्वजनिक होगा। अपना नाम, फ़ोन या ईमेल न लिखें।
             </p>
             {error && (
               <p className="mt-2 flex items-center gap-1.5 text-sm text-[#E05252]">
@@ -162,3 +163,4 @@ export function RulesModal({
     </div>
   );
 }
+

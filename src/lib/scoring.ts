@@ -5,8 +5,8 @@ import type {
   TopicId,
   TopicPerformance,
   AnswerRecord,
-} from '../types/game';
-import { TOPIC_MAP } from '../data/topics';
+} from '../types/game.js';
+import { TOPIC_MAP } from '../data/topics.js';
 
 export const BASE_POINTS: Record<Difficulty, number> = {
   easy: 100,
@@ -148,7 +148,8 @@ export function selectMahayuddhQuestions(
     }
   }
 
-  return selected;
+  const order = { easy: 0, medium: 1, hard: 2 };
+  return selected.sort((a, b) => order[a.difficulty] - order[b.difficulty]);
 }
 
 export function computeTopicBreakdown(answers: AnswerRecord[]): TopicPerformance[] {
@@ -187,6 +188,7 @@ export function formatClock(ms: number): string {
 
 export function sanitizeNickname(raw: string): { valid: boolean; nickname: string; error?: string } {
   const cleaned = raw
+    .normalize('NFC')
     // Strip control chars and HTML angle brackets
     .replace(/[\u0000-\u001F\u007F<>]/g, '')
     .replace(/\s+/g, ' ')
@@ -219,7 +221,10 @@ export function sanitizeNickname(raw: string): { valid: boolean; nickname: strin
 
   const lower = cleaned.toLowerCase();
   const blockedWords = ['admin', 'moderator', 'system', 'null', 'undefined'];
-  if (blockedWords.some((w) => lower === w)) {
+  // A nickname should not contain phone-like digit sequences or be just digits.
+  const digits = cleaned.replace(/[^0-9०-९]/g, '');
+  if (blockedWords.some((w) => lower === w) || digits.length >= 7 ||
+      !/[A-Za-z\u0900-\u0963\u0970-\u097F]/.test(cleaned)) {
     return {
       valid: false,
       nickname: cleaned,
@@ -229,3 +234,4 @@ export function sanitizeNickname(raw: string): { valid: boolean; nickname: strin
 
   return { valid: true, nickname: cleaned };
 }
+

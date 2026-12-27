@@ -1,10 +1,10 @@
 import type { Request, Response } from 'express';
 import {
-  checkRateLimit,
   verifyAndScoreSubmission,
   type SubmittedAnswerInput,
-} from '../src/lib/server/sessionEngine';
-import { getSupabaseAdmin } from '../src/lib/server/supabaseAdmin';
+} from '../src/lib/server/sessionEngine.js';
+import { getSupabaseAdmin } from '../src/lib/server/supabaseAdmin.js';
+import { allowRequest } from '../src/lib/server/rateLimit.js';
 
 export default async function handler(req: Request, res: Response) {
   res.setHeader('Cache-Control', 'no-store');
@@ -12,12 +12,7 @@ export default async function handler(req: Request, res: Response) {
     return res.status(405).json({ error: 'केवल POST अनुरोध अनुमत है।' });
   }
 
-  const clientIp =
-    (typeof req.headers['x-forwarded-for'] === 'string'
-      ? req.headers['x-forwarded-for'].split(',')[0].trim()
-      : req.socket?.remoteAddress) || 'unknown';
-
-  if (!checkRateLimit(`submit:${clientIp}`, 20)) {
+  if (!await allowRequest(req, 'submit', 20)) {
     return res.status(429).json({ error: 'बहुत अधिक सबमिशन। कृपया थोड़ा प्रतीक्षा करें।' });
   }
 
@@ -28,33 +23,38 @@ export default async function handler(req: Request, res: Response) {
     clientReportedTimeMs?: unknown;
   };
 
-  if (typeof body.sessionToken !== 'string' || typeof body.nickname !== 'string') {
+  if (typeof body.sessionToken !== 'string' || body.sessionToken.length > 8192 ||
+      typeof body.nickname !== 'string' || body.nickname.length > 80 ||
+      !Array.isArray(body.answers) || body.answers.length > 60) {
     return res.status(400).json({ error: 'आवश्यक सत्र विवरण अधूरा है।' });
   }
 
-  const verification = verifyAndScoreSubmission({
+  const supabase = getSupabaseAdmin();
+  let verification: ReturnType<typeof verifyAndScoreSubmission>;
+  try {
+  verification = verifyAndScoreSubmission({
     sessionToken: body.sessionToken,
     nickname: body.nickname,
-    answers: (Array.isArray(body.answers) ? body.answers : []) as SubmittedAnswerInput[],
-    clientReportedTimeMs:
-      typeof body.clientReportedTimeMs === 'number' && Number.isFinite(body.clientReportedTimeMs)
-        ? body.clientReportedTimeMs
-        : undefined,
+    answers: body.answers as SubmittedAnswerInput[],
+    // PostgreSQL's unique constraint, not a serverless process map, is
+    // authoritative. Failed database requests may be retried.
+    checkReplay: !supabase,
   });
+  } catch {
+    return res.status(503).json({ error: 'सत्र सत्यापन अभी उपलब्ध नहीं है।' });
+  }
 
   if (!verification.ok) {
     return res.status(verification.status).json({ error: verification.error });
   }
 
   const result = verification.data;
-  const supabase = getSupabaseAdmin();
-
-  if (!supabase) {
+  if (!supabase || result.totalCount === 0) {
     return res.status(200).json({
       verified: true,
       savedToLeaderboard: false,
       leaderboardRank: null,
-      statusMessage: 'ऑनलाइन लीडरबोर्ड अभी जुड़ा नहीं है। आपका स्कोर सत्यापित कर स्थानीय रूप से सहेजा गया।',
+      statusMessage: result.totalCount === 0 ? 'रैंकिंग के लिए कम से कम एक उत्तर दें।' : 'ऑनलाइन लीडरबोर्ड अभी जुड़ा नहीं है। आपका स्कोर स्थानीय रूप से सहेजा गया।',
       ...result,
     });
   }
@@ -102,3 +102,4 @@ export default async function handler(req: Request, res: Response) {
     ...result,
   });
 }
+

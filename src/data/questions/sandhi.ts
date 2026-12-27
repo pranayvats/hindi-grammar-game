@@ -1,4 +1,4 @@
-import type { GrammarQuestion } from '../../types/game';
+import type { GrammarQuestion } from '../../types/game.js';
 
 export const sandhiQuestions: GrammarQuestion[] = [
   {
@@ -110,3 +110,4 @@ export const sandhiQuestions: GrammarQuestion[] = [
     explanation: '‘पौ + अक’ (औ + अ = आव्) अयादि स्वर संधि से ‘पावक’ बनता है, जबकि ‘पो + अन’ से ‘पवन’ बनता है।',
   },
 ];
+

@@ -1,4 +1,4 @@
-import type { GrammarQuestion } from '../../types/game';
+import type { GrammarQuestion } from '../../types/game.js';
 
 export const lingVachanQuestions: GrammarQuestion[] = [
   {
@@ -32,10 +32,10 @@ export const lingVachanQuestions: GrammarQuestion[] = [
     id: 'lv-4',
     topic: 'lingVachan',
     difficulty: 'easy',
-    prompt: '‘छात्र’ शब्द का सही बहुवचन बनाने के लिए किस शब्द का प्रयोग उचित होगा?',
+    prompt: '‘छात्र’ के समूह को व्यक्त करने वाला सही शब्द कौन-सा है?',
     options: ['छात्रें', 'छात्रगण', 'छात्राएँ', 'छात्री'],
     correctIndex: 1,
-    explanation: '‘छात्र’ शब्द में ‘गण’ जोड़कर ‘छात्रगण’ बहुवचन बनाया जाता है।',
+    explanation: '‘छात्रगण’ का अर्थ छात्रों का समूह है। सीधे बहुवचन में ‘छात्र’ भी सही है।',
   },
   {
     id: 'lv-5',
@@ -50,10 +50,10 @@ export const lingVachanQuestions: GrammarQuestion[] = [
     id: 'lv-6',
     topic: 'lingVachan',
     difficulty: 'medium',
-    prompt: 'निम्नलिखित में से कौन-सा शब्द सदैव बहुवचन में प्रयुक्त होता है?',
+    prompt: 'निम्नलिखित में से कौन-सा शब्द स्कूली व्याकरण में सामान्यतः बहुवचन में प्रयुक्त होता है?',
     options: ['जनता', 'वर्षा', 'हस्ताक्षर', 'पानी'],
     correctIndex: 2,
-    explanation: '‘हस्ताक्षर’, ‘प्राण’, ‘दर्शन’ और ‘आँसू’ नित्य बहुवचन शब्द हैं।',
+    explanation: 'स्कूली व्याकरण में ‘हस्ताक्षर’ को प्रायः बहुवचन में प्रयोग किया जाता है, जैसे “हस्ताक्षर कर दिए।”',
   },
   {
     id: 'lv-7',
@@ -68,10 +68,10 @@ export const lingVachanQuestions: GrammarQuestion[] = [
     id: 'lv-8',
     topic: 'lingVachan',
     difficulty: 'medium',
-    prompt: 'निम्नलिखित में से कौन-सा शब्द सदैव एकवचन में प्रयुक्त होता है?',
+    prompt: 'इनमें से कौन-सा समूहवाचक शब्द सामान्यतः एकवचन में प्रयोग होता है?',
     options: ['प्राण', 'दर्शन', 'जनता', 'आँसू'],
     correctIndex: 2,
-    explanation: '‘जनता’, ‘भीड़’, ‘वर्षा’, ‘दूध’ और ‘आकाश’ सदैव एकवचन में प्रयुक्त होते हैं।',
+    explanation: '‘जनता’ लोगों के समूह के लिए सामान्यतः एकवचन रूप में प्रयुक्त होती है।',
   },
   {
     id: 'lv-9',
@@ -110,3 +110,4 @@ export const lingVachanQuestions: GrammarQuestion[] = [
     explanation: '‘दही’, ‘पानी’ और ‘घी’ पुल्लिंग हैं, जबकि ‘छवि’ (इकारांत) स्त्रीलिंग शब्द है।',
   },
 ];
+

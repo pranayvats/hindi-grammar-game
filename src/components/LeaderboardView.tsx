@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { AlertTriangle, Crown, RefreshCw, Trophy } from 'lucide-react';
 import type { CompetitiveMode, LeaderboardResponse, PlayerProgress } from '../types/game';
@@ -20,15 +20,19 @@ export function LeaderboardView({
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<LeaderboardResponse | null>(null);
 
+  const requestId = useRef(0);
   const load = useCallback(async () => {
+    const id = ++requestId.current;
     setLoading(true);
     const res = await fetchLeaderboard(mode, range);
+    if (id !== requestId.current) return;
     setData(res);
     setLoading(false);
   }, [mode, range]);
 
   useEffect(() => {
     void load();
+    return () => { requestId.current++; };
   }, [load]);
 
   const podium = data?.available ? data.entries.slice(0, 3) : [];
@@ -49,7 +53,7 @@ export function LeaderboardView({
 
         <div className="flex items-center gap-4">
           <div className="text-right">
-            <div className="text-xs text-[#A8B3C7]">आपका सर्वश्रेष्ठ ({MODE_LABELS[mode]})</div>
+            <div className="text-xs text-[#A8B3C7]">इस डिवाइस पर सर्वश्रेष्ठ ({MODE_LABELS[mode]})</div>
             <div className="font-mono text-xl font-bold text-[#D4A843] tabular-nums">
               {personalBest}
             </div>
@@ -245,3 +249,4 @@ export function LeaderboardView({
     </div>
   );
 }
+

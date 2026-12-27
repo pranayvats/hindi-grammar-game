@@ -1,4 +1,4 @@
-import type { GrammarQuestion } from '../../types/game';
+import type { GrammarQuestion } from '../../types/game.js';
 
 export const muhavareQuestions: GrammarQuestion[] = [
   {
@@ -60,7 +60,7 @@ export const muhavareQuestions: GrammarQuestion[] = [
     topic: 'muhavare',
     difficulty: 'medium',
     prompt: '“कान भरना” मुहावरे का अर्थ है—',
-    options: ['ध्यान से सुनना', 'चुगली करना', 'सलाह देना', 'चुप रहना'],
+    options: ['ध्यान से सुनना', 'किसी के विरुद्ध भड़काना', 'सलाह देना', 'चुप रहना'],
     correctIndex: 1,
     explanation: 'किसी के विरुद्ध दूसरे के मन में गलत बातें बैठाना या चुगली करना ‘कान भरना’ होता है।',
   },
@@ -110,3 +110,4 @@ export const muhavareQuestions: GrammarQuestion[] = [
     explanation: '‘काठ का उल्लू’ का अर्थ अत्यंत मूर्ख या नासमझ व्यक्ति होता है।',
   },
 ];
+

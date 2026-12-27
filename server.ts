@@ -3,9 +3,9 @@ import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
 import { createServer as createViteServer } from 'vite';
-import sessionHandler from './api/session';
-import submitHandler from './api/submit';
-import leaderboardHandler from './api/leaderboard';
+import sessionHandler from './api/session.js';
+import submitHandler from './api/submit.js';
+import leaderboardHandler from './api/leaderboard.js';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -52,3 +52,4 @@ start().catch((err) => {
   console.error('Failed to start server:', err);
   process.exit(1);
 });
+

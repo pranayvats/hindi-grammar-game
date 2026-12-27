@@ -50,5 +50,8 @@ describe('scoring system', () => {
     expect(sanitizeNickname('a').valid).toBe(false);
     expect(sanitizeNickname('<b>bad</b>').valid).toBe(false);
     expect(sanitizeNickname('admin').valid).toBe(false);
+    expect(sanitizeNickname('9876543210').valid).toBe(false);
+    expect(sanitizeNickname('Player9876543210').valid).toBe(false);
   });
 });
+

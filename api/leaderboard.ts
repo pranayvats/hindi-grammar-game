@@ -1,20 +1,15 @@
 import type { Request, Response } from 'express';
-import { checkRateLimit } from '../src/lib/server/sessionEngine';
-import { getSupabaseAdmin } from '../src/lib/server/supabaseAdmin';
-import type { CompetitiveMode } from '../src/types/game';
+import { allowRequest } from '../src/lib/server/rateLimit.js';
+import { getSupabaseAdmin } from '../src/lib/server/supabaseAdmin.js';
+import type { CompetitiveMode } from '../src/types/game.js';
 
 export default async function handler(req: Request, res: Response) {
-  res.setHeader('Cache-Control', 'public, max-age=15');
+  res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'केवल GET अनुरोध अनुमत है।' });
   }
 
-  const clientIp =
-    (typeof req.headers['x-forwarded-for'] === 'string'
-      ? req.headers['x-forwarded-for'].split(',')[0].trim()
-      : req.socket?.remoteAddress) || 'unknown';
-
-  if (!checkRateLimit(`lb:${clientIp}`, 60)) {
+  if (!await allowRequest(req, 'lb', 60)) {
     return res.status(429).json({ error: 'बहुत अधिक अनुरोध। कृपया थोड़ी देर बाद पुनः प्रयास करें।' });
   }
 
@@ -27,8 +22,7 @@ export default async function handler(req: Request, res: Response) {
   if (!supabase) {
     return res.status(200).json({
       available: false,
-      reason:
-        'ऑनलाइन Supabase लीडरबोर्ड अभी कॉन्फ़िगर नहीं है। SUPABASE_URL और SUPABASE_SERVICE_ROLE_KEY सेट होने पर रैंकिंग दिखाई देगी।',
+      reason: 'ऑनलाइन रैंकिंग अभी उपलब्ध नहीं है। आप सभी खेल स्थानीय रूप से खेल सकते हैं।',
       entries: [],
       mode,
       range,
@@ -41,12 +35,15 @@ export default async function handler(req: Request, res: Response) {
     .eq('mode', mode)
     .order('score', { ascending: false })
     .order('time_taken_ms', { ascending: true })
+    .order('created_at', { ascending: true })
+    .order('id', { ascending: true })
     .limit(50);
 
   if (range === 'today') {
-    const startOfToday = new Date();
+    // School's local calendar day in India (UTC+05:30).
+    const startOfToday = new Date(Date.now() + 330 * 60_000);
     startOfToday.setUTCHours(0, 0, 0, 0);
-    query = query.gte('created_at', startOfToday.toISOString());
+    query = query.gte('created_at', new Date(startOfToday.getTime() - 330 * 60_000).toISOString());
   }
 
   const { data, error } = await query;
@@ -60,10 +57,13 @@ export default async function handler(req: Request, res: Response) {
     });
   }
 
-  const entries = (data ?? []).map((row, idx) => ({
-    ...row,
-    rank: idx + 1,
-  }));
+  let rank = 0;
+  const rows = data ?? [];
+  const entries = rows.map((row, idx) => {
+    const previous = rows[idx - 1];
+    if (!previous || previous.score !== row.score || previous.time_taken_ms !== row.time_taken_ms) rank = idx + 1;
+    return { ...row, rank };
+  });
 
   return res.status(200).json({
     available: true,
@@ -72,3 +72,4 @@ export default async function handler(req: Request, res: Response) {
     range,
   });
 }
+

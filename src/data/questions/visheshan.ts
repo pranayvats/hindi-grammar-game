@@ -1,4 +1,4 @@
-import type { GrammarQuestion } from '../../types/game';
+import type { GrammarQuestion } from '../../types/game.js';
 
 export const visheshanQuestions: GrammarQuestion[] = [
   {
@@ -110,3 +110,4 @@ export const visheshanQuestions: GrammarQuestion[] = [
     explanation: '‘पठनीय’ शब्द ‘पठ्’ क्रिया/धातु से बना विशेषण है, जबकि अन्य तीनों धर्म, दया और भारत संज्ञाओं से बने हैं।',
   },
 ];
+

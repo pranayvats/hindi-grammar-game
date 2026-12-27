@@ -1,4 +1,4 @@
-import type { TopicId, TopicMeta, Difficulty } from '../types/game';
+import type { TopicId, TopicMeta, Difficulty } from '../types/game.js';
 
 export const TOPICS: TopicMeta[] = [
   {
@@ -112,3 +112,4 @@ export function getDefaultEnabledTopics(): Record<TopicId, boolean> {
     {} as Record<TopicId, boolean>,
   );
 }
+
