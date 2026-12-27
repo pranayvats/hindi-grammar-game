@@ -1,4 +1,4 @@
-import type { GrammarQuestion } from '../../types/game';
+import type { GrammarQuestion } from '../../types/game.js';
 
 export const sarvanamQuestions: GrammarQuestion[] = [
   {

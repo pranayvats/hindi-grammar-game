@@ -2,9 +2,9 @@ import type { Request, Response } from 'express';
 import {
   verifyAndScoreSubmission,
   type SubmittedAnswerInput,
-} from '../src/lib/server/sessionEngine';
-import { getSupabaseAdmin } from '../src/lib/server/supabaseAdmin';
-import { allowRequest } from '../src/lib/server/rateLimit';
+} from '../src/lib/server/sessionEngine.js';
+import { getSupabaseAdmin } from '../src/lib/server/supabaseAdmin.js';
+import { allowRequest } from '../src/lib/server/rateLimit.js';
 
 export default async function handler(req: Request, res: Response) {
   res.setHeader('Cache-Control', 'no-store');

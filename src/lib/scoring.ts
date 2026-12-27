@@ -5,8 +5,8 @@ import type {
   TopicId,
   TopicPerformance,
   AnswerRecord,
-} from '../types/game';
-import { TOPIC_MAP } from '../data/topics';
+} from '../types/game.js';
+import { TOPIC_MAP } from '../data/topics.js';
 
 export const BASE_POINTS: Record<Difficulty, number> = {
   easy: 100,

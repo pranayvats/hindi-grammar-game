@@ -1,4 +1,4 @@
-import type { GrammarQuestion } from '../../types/game';
+import type { GrammarQuestion } from '../../types/game.js';
 
 export const vakyaShuddhiQuestions: GrammarQuestion[] = [
   {
@@ -83,7 +83,7 @@ export const vakyaShuddhiQuestions: GrammarQuestion[] = [
     correctedSegment: 'अनेक',
     options: ['अनेक लोगों ने मेला देखा।', 'अनेकों लोग ने मेला देखा।', 'अनेक लोग ने मेले देखा।', 'अनेकों लोगों मेला देखा।'],
     correctIndex: 0,
-    explanation: '‘अनेक’ शब्द स्वयं बहुवचन है, इसलिए ‘अनेकों’ लिखना व्याकरण की दृष्टि से अशुद्ध है।',
+    explanation: 'इस औपचारिक वाक्य में ‘अनेक लोगों’ सरल और मानक प्रयोग है।',
   },
   {
     id: 'vk-8',

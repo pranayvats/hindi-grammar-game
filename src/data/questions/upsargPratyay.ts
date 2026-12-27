@@ -1,4 +1,4 @@
-import type { GrammarQuestion } from '../../types/game';
+import type { GrammarQuestion } from '../../types/game.js';
 
 export const upsargPratyayQuestions: GrammarQuestion[] = [
   {
@@ -110,3 +110,4 @@ export const upsargPratyayQuestions: GrammarQuestion[] = [
     explanation: '‘अति’ + ‘आचार’ = ‘अत्याचार’ (यण संधि)। अतः इसमें ‘अति’ उपसर्ग है।',
   },
 ];
+

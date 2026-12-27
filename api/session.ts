@@ -1,11 +1,11 @@
 import type { Request, Response } from 'express';
 import {
   createCompetitiveSession,
-} from '../src/lib/server/sessionEngine';
-import { isSupabaseConfigured } from '../src/lib/server/supabaseAdmin';
-import type { CompetitiveMode, TopicId } from '../src/types/game';
-import { TOPICS } from '../src/data/topics';
-import { allowRequest } from '../src/lib/server/rateLimit';
+} from '../src/lib/server/sessionEngine.js';
+import { isSupabaseConfigured } from '../src/lib/server/supabaseAdmin.js';
+import type { CompetitiveMode, TopicId } from '../src/types/game.js';
+import { TOPICS } from '../src/data/topics.js';
+import { allowRequest } from '../src/lib/server/rateLimit.js';
 
 const VALID_TOPIC_IDS = new Set<string>(TOPICS.map((t) => t.id));
 

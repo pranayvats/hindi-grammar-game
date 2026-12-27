@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
-import { allowRequest } from '../src/lib/server/rateLimit';
-import { getSupabaseAdmin } from '../src/lib/server/supabaseAdmin';
-import type { CompetitiveMode } from '../src/types/game';
+import { allowRequest } from '../src/lib/server/rateLimit.js';
+import { getSupabaseAdmin } from '../src/lib/server/supabaseAdmin.js';
+import type { CompetitiveMode } from '../src/types/game.js';
 
 export default async function handler(req: Request, res: Response) {
   res.setHeader('Cache-Control', 'no-store');

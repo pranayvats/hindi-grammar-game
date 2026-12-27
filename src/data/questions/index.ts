@@ -1,17 +1,17 @@
-import type { GrammarQuestion, TopicId } from '../../types/game';
-import { sangyaQuestions } from './sangya';
-import { sarvanamQuestions } from './sarvanam';
-import { visheshanQuestions } from './visheshan';
-import { kriyaQuestions } from './kriya';
-import { kaalQuestions } from './kaal';
-import { lingVachanQuestions } from './lingVachan';
-import { paryayvachiQuestions } from './paryayvachi';
-import { vilomQuestions } from './vilom';
-import { muhavareQuestions } from './muhavare';
-import { upsargPratyayQuestions } from './upsargPratyay';
-import { sandhiQuestions } from './sandhi';
-import { samasQuestions } from './samas';
-import { vakyaShuddhiQuestions } from './vakyaShuddhi';
+import type { GrammarQuestion, TopicId } from '../../types/game.js';
+import { sangyaQuestions } from './sangya.js';
+import { sarvanamQuestions } from './sarvanam.js';
+import { visheshanQuestions } from './visheshan.js';
+import { kriyaQuestions } from './kriya.js';
+import { kaalQuestions } from './kaal.js';
+import { lingVachanQuestions } from './lingVachan.js';
+import { paryayvachiQuestions } from './paryayvachi.js';
+import { vilomQuestions } from './vilom.js';
+import { muhavareQuestions } from './muhavare.js';
+import { upsargPratyayQuestions } from './upsargPratyay.js';
+import { sandhiQuestions } from './sandhi.js';
+import { samasQuestions } from './samas.js';
+import { vakyaShuddhiQuestions } from './vakyaShuddhi.js';
 
 export const QUESTION_BANK_BY_TOPIC: Record<TopicId, GrammarQuestion[]> = {
   sangya: sangyaQuestions,
@@ -47,3 +47,4 @@ export function getQuestionsByTopics(enabledTopics: Record<TopicId, boolean>): G
 export function getSentenceFixQuestions(): GrammarQuestion[] {
   return vakyaShuddhiQuestions;
 }
+

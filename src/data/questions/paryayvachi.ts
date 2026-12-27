@@ -1,4 +1,4 @@
-import type { GrammarQuestion } from '../../types/game';
+import type { GrammarQuestion } from '../../types/game.js';
 
 export const paryayvachiQuestions: GrammarQuestion[] = [
   {
@@ -110,3 +110,4 @@ export const paryayvachiQuestions: GrammarQuestion[] = [
     explanation: 'तुरंग, हय, घोटक और वाजि ‘घोड़ा’ (अश्व) के पर्यायवाची हैं।',
   },
 ];
+

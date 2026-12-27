@@ -4,9 +4,9 @@ import type {
   CompetitiveMode,
   PublicQuestion,
   TopicId,
-} from '../../types/game';
-import { ALL_QUESTIONS, QUESTION_BY_ID, getQuestionsByTopics } from '../../data/questions';
-import { getDefaultEnabledTopics } from '../../data/topics';
+} from '../../types/game.js';
+import { ALL_QUESTIONS, QUESTION_BY_ID, getQuestionsByTopics } from '../../data/questions/index.js';
+import { getDefaultEnabledTopics } from '../../data/topics.js';
 import {
   calculateQuestionPoints,
   computeTopicBreakdown,
@@ -16,7 +16,7 @@ import {
   shuffleWithRng,
   createSeededRng,
   toPublicQuestion,
-} from '../scoring';
+} from '../scoring.js';
 
 // Signing secret read from env with safe ephemeral fallback for local dev/preview
 const EPHEMERAL_DEV_SECRET = crypto.randomBytes(32).toString('hex');

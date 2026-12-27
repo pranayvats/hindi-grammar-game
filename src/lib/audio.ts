@@ -5,12 +5,14 @@
 
 class GameAudioEngine {
   private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
   private enabled = true;
   private volume = 0.6;
 
   configure(enabled: boolean, volume: number) {
     this.enabled = enabled;
     this.volume = Math.max(0, Math.min(1, volume));
+    if (this.ctx && this.master) this.master.gain.setTargetAtTime(enabled ? this.volume : 0, this.ctx.currentTime, 0.015);
   }
 
   private ensureContext(): AudioContext | null {
@@ -21,6 +23,11 @@ class GameAudioEngine {
 
     if (!this.ctx) {
       this.ctx = new AudioCtx();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.volume;
+      const limiter = this.ctx.createDynamicsCompressor();
+      this.master.connect(limiter);
+      limiter.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -49,13 +56,14 @@ class GameAudioEngine {
       osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + durationSec);
     }
 
-    const peak = Math.max(0.001, gainFactor * this.volume);
+    const peak = Math.max(0.001, gainFactor);
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.linearRampToValueAtTime(peak, now + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.master!);
+    osc.onended = () => { osc.disconnect(); gain.disconnect(); };
 
     osc.start(now);
     osc.stop(now + durationSec + 0.02);
@@ -100,3 +108,4 @@ class GameAudioEngine {
 }
 
 export const gameAudio = new GameAudioEngine();
+
