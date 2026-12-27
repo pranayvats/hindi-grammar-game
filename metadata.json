@@ -1,0 +1,6 @@
+{
+  "name": "व्याकरण महायुद्ध",
+  "description": "कक्षा 8 ICSE के लिए हिंदी व्याकरण सीखने का इंटरैक्टिव खेल — खेलो, सीखो, जीतो! Made by Pranay Vats (8C).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
